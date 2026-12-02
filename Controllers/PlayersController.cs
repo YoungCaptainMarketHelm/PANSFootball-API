@@ -58,7 +58,7 @@ public class PlayersController : ControllerBase
         if (player == null) return NotFound();
 
         player.TotalPoints += dto.Change;
-        if (player.TotalPoints < 0) player.TotalPoints = 0;
+        if (player.WeeklyPoints < 0) player.WeeklyPoints = 0;
 
         _context.Notifications.Add(new Notification
         {
@@ -97,8 +97,8 @@ public class PlayersController : ControllerBase
             _ => 0
         };
 
-        player.TotalPoints += points;
-        if (player.TotalPoints < 0) player.TotalPoints = 0;
+        player.WeeklyPoints += points;
+        if (player.WeeklyPoints < 0) player.WeeklyPoints = 0;
 
         _context.Notifications.Add(new Notification
         {
@@ -109,6 +109,39 @@ public class PlayersController : ControllerBase
 
         await _context.SaveChangesAsync();
         return Ok(new { player.TotalPoints, pointsAdded = points });
+    }
+
+    private static DateTime StartOfWeek(DateTime utc)
+    {
+        var date = utc.Date;
+        int diff = (7 + (int)date.DayOfWeek - (int)DayOfWeek.Monday) % 7;
+        return date.AddDays(-diff);
+    }
+
+    private async Task CloseWeekIfNeeded()
+    {
+        var setting = await _context.AppSettings.FirstOrDefaultAsync();
+        if (setting == null)
+        {
+            setting = new AppSetting { Id = 1, RevealStage = "none", WeekStart = StartOfWeek(DateTime.UtcNow) };
+            _context.AppSettings.Add(setting);
+            await _context.SaveChangesAsync();
+            return;
+        }
+
+        if (DateTime.UtcNow < setting.WeekStart.AddDays(7)) return;
+
+        var players = await _context.Players.ToListAsync();
+        foreach (var group in players.Where(p => p.WeeklyPoints > 0).GroupBy(p => new { p.ChapterId, p.Position }))
+        {
+            var best = group.Max(p => p.WeeklyPoints);
+            foreach (var winner in group.Where(p => p.WeeklyPoints == best))
+                winner.TotalPoints += 3; // overall only, not WeeklyPoints
+        }
+
+        foreach (var p in players) p.WeeklyPoints = 0;
+        setting.WeekStart = StartOfWeek(DateTime.UtcNow);
+        await _context.SaveChangesAsync();
     }
 }
 

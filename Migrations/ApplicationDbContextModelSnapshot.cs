@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202013655_InitialPostgres";
+    public override string LastMigrationId => "20261202024355_WeeklyPointsEventsAndReveal";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -214,6 +214,26 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AccessRequests");
             });
 
+        modelBuilder.Entity("PANSFootball.API.Models.AppSetting", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("RevealStage")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("WeekStart")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.ToTable("AppSettings");
+            });
+
         modelBuilder.Entity("PANSFootball.API.Models.ApplicationUser", b =>
             {
                 b.Property<string>("Id")
@@ -333,6 +353,35 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Chapters");
             });
 
+        modelBuilder.Entity("PANSFootball.API.Models.GameEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("EventDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("QualifiedTeams")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Rules")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.ToTable("GameEvents");
+            });
+
         modelBuilder.Entity("PANSFootball.API.Models.Notification", b =>
             {
                 b.Property<Guid>("Id")
@@ -395,6 +444,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text");
 
                 b.Property<int>("TotalPoints")
+                    .HasColumnType("integer");
+
+                b.Property<int>("WeeklyPoints")
                     .HasColumnType("integer");
 
                 b.HasKey("Id");
@@ -469,7 +521,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = new Guid("11111111-1111-1111-1111-111111111111"),
                         Category = "General",
-                        CreatedAt = new DateTime(2026, 12, 2, 1, 36, 43, 126, DateTimeKind.Utc).AddTicks(4405),
+                        CreatedAt = new DateTime(2026, 12, 2, 2, 43, 39, 947, DateTimeKind.Utc).AddTicks(9103),
                         IsActive = true,
                         IsNegative = false,
                         Name = "Goal",
@@ -479,7 +531,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = new Guid("22222222-2222-2222-2222-222222222222"),
                         Category = "General",
-                        CreatedAt = new DateTime(2026, 12, 2, 1, 36, 43, 134, DateTimeKind.Utc).AddTicks(5867),
+                        CreatedAt = new DateTime(2026, 12, 2, 2, 43, 39, 962, DateTimeKind.Utc).AddTicks(5306),
                         IsActive = true,
                         IsNegative = false,
                         Name = "Assist",
@@ -489,7 +541,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = new Guid("33333333-3333-3333-3333-333333333333"),
                         Category = "General",
-                        CreatedAt = new DateTime(2026, 12, 2, 1, 36, 43, 134, DateTimeKind.Utc).AddTicks(6013),
+                        CreatedAt = new DateTime(2026, 12, 2, 2, 43, 39, 962, DateTimeKind.Utc).AddTicks(5458),
                         IsActive = true,
                         IsNegative = false,
                         Name = "Clean Sheet",
@@ -499,7 +551,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = new Guid("44444444-4444-4444-4444-444444444444"),
                         Category = "General",
-                        CreatedAt = new DateTime(2026, 12, 2, 1, 36, 43, 134, DateTimeKind.Utc).AddTicks(6029),
+                        CreatedAt = new DateTime(2026, 12, 2, 2, 43, 39, 962, DateTimeKind.Utc).AddTicks(5472),
                         IsActive = true,
                         IsNegative = true,
                         Name = "Yellow Card",
@@ -509,7 +561,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = new Guid("55555555-5555-5555-5555-555555555555"),
                         Category = "General",
-                        CreatedAt = new DateTime(2026, 12, 2, 1, 36, 43, 134, DateTimeKind.Utc).AddTicks(6047),
+                        CreatedAt = new DateTime(2026, 12, 2, 2, 43, 39, 962, DateTimeKind.Utc).AddTicks(5486),
                         IsActive = true,
                         IsNegative = true,
                         Name = "Red Card",
@@ -519,7 +571,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = new Guid("66666666-6666-6666-6666-666666666666"),
                         Category = "IndividualAward",
-                        CreatedAt = new DateTime(2026, 12, 2, 1, 36, 43, 134, DateTimeKind.Utc).AddTicks(6061),
+                        CreatedAt = new DateTime(2026, 12, 2, 2, 43, 39, 962, DateTimeKind.Utc).AddTicks(5499),
                         IsActive = true,
                         IsNegative = false,
                         Name = "Man of the Match",

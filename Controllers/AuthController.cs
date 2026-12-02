@@ -217,6 +217,25 @@ public class AuthController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(note);
     }
+    [HttpGet("local-dos")]
+    public IActionResult GetLocalDos()
+    {
+        var users = _userManager.Users
+            .Where(u => u.RoleType == "LocalDOS")
+            .Select(u => new { u.Id, u.FullName, u.Email, u.Institution, u.IsApproved })
+            .ToList();
+        return Ok(users);
+    }
+
+    [HttpDelete("users/{id}")]
+    public async Task<IActionResult> DeleteUser(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        if (user == null) return NotFound();
+        if (user.RoleType == "NationalDOS") return BadRequest(new { message = "Cannot delete National DOS" });
+        await _userManager.DeleteAsync(user);
+        return Ok(new { message = "Deleted" });
+    }
 }
 
 public class RegisterDto

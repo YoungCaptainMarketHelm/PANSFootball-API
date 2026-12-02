@@ -20,8 +20,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<StatDefinition> StatDefinitions { get; set; }
     public DbSet<PlayerStat> PlayerStats { get; set; }
     public DbSet<AccessRequest> AccessRequests { get; set; }
-
     public DbSet<Notification> Notifications { get; set; }
+    public DbSet<AppSetting> AppSettings { get; set; }
+    public DbSet<GameEvent> GameEvents { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
