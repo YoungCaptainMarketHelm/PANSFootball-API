@@ -68,13 +68,17 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
-        var result = await _signInManager.PasswordSignInAsync(dto.Email, dto.Password, false, false);
+        var user = await _userManager.FindByEmailAsync(dto.Email);
+        if (user == null || !user.IsApproved)
+            return Unauthorized(new { message = "Invalid email or password, or account not approved" });
 
+        var result = await _signInManager.PasswordSignInAsync(dto.Email, dto.Password, false, false);
         if (result.Succeeded)
             return Ok(new { message = "Login successful" });
 
         return Unauthorized(new { message = "Invalid email or password" });
     }
+
 
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
@@ -134,11 +138,11 @@ public class AuthController : ControllerBase
     {
         var info = await _signInManager.GetExternalLoginInfoAsync();
         if (info == null)
-            return Redirect("http://localhost:3000/login");
+            return Redirect("https://pans-football.vercel.app/login");
 
         var email = info.Principal.FindFirstValue(ClaimTypes.Email);
         if (string.IsNullOrEmpty(email))
-            return Redirect("http://localhost:3000/login");
+            return Redirect("https://pans-football.vercel.app/login");
 
         var user = await _userManager.FindByEmailAsync(email);
 
@@ -146,15 +150,15 @@ public class AuthController : ControllerBase
         {
             if (!user.IsApproved)
             {
-                return Redirect("http://localhost:3000/login?message=waiting-approval");
+                return Redirect("https://pans-football.vercel.app/login?message=waiting-approval");
             }
 
             await _signInManager.SignInAsync(user, isPersistent: false);
-            return Redirect("http://localhost:3000/dashboard");
+            return Redirect("https://pans-football.vercel.app/dashboard");
         }
 
         // New user → go to registration with email pre-filled
-        return Redirect($"http://localhost:3000/register?email={Uri.EscapeDataString(email)}&google=true");
+        return Redirect($"https://pans-football.vercel.app/register?email={Uri.EscapeDataString(email)}&google=true");
     }
 
     [HttpPost("accessrequests/{id}/approve")]
