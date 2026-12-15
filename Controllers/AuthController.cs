@@ -70,11 +70,21 @@ public class AuthController : ControllerBase
     {
         var user = await _userManager.FindByEmailAsync(dto.Email);
         if (user == null || !user.IsApproved)
-            return Unauthorized(new { message = "Invalid email or password, or account not approved" });
+            return Unauthorized(new { message = "Invalid email or password, or account not yet approved" });
 
         var result = await _signInManager.PasswordSignInAsync(dto.Email, dto.Password, false, false);
+
         if (result.Succeeded)
-            return Ok(new { message = "Login successful" });
+        {
+            return Ok(new
+            {
+                message = "Login successful",
+                email = user.Email,
+                institution = user.Institution,
+                fullName = user.FullName,
+                role = user.RoleType
+            });
+        }
 
         return Unauthorized(new { message = "Invalid email or password" });
     }
@@ -88,7 +98,6 @@ public class AuthController : ControllerBase
             return Ok(new { message = "If the email exists, a reset link will be sent." });
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-        // For now we just return the token (later send real email)
         return Ok(new { message = "Reset token generated", token });
     }
 

@@ -16,4 +16,6 @@ public class Player
     public int TotalPoints { get; set; } = 0;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public int WeeklyPoints { get; set; } = 0;
+    public string? Institution { get; set; }
+    public string? OwnerEmail { get; set; }
 }

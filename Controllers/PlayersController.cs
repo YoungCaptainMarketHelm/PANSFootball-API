@@ -28,6 +28,8 @@ public class PlayersController : ControllerBase
         player.Id = Guid.NewGuid();
         player.CreatedAt = DateTime.UtcNow;
         player.ChapterId = null;   // Explicitly set to null for now
+        player.Institution = Request.Form["institution"].ToString();
+        player.OwnerEmail = Request.Form["ownerEmail"].ToString();
 
         if (photo != null && photo.Length > 0)
         {
@@ -48,26 +50,6 @@ public class PlayersController : ControllerBase
         _context.Players.Add(player);
         await _context.SaveChangesAsync();
 
-        return Ok(player);
-    }
-
-    [HttpPost("{id}/points")]
-    public async Task<IActionResult> UpdatePoints(Guid id, [FromBody] PointChangeDto dto)
-    {
-        var player = await _context.Players.FindAsync(id);
-        if (player == null) return NotFound();
-
-        player.TotalPoints += dto.Change;
-        if (player.WeeklyPoints < 0) player.WeeklyPoints = 0;
-
-        _context.Notifications.Add(new Notification
-        {
-            Title = "Points Updated",
-            Message = $"{player.FullName} points changed by {dto.Change}. New total: {player.TotalPoints}",
-            TargetRole = "NationalDOS"
-        });
-
-        await _context.SaveChangesAsync();
         return Ok(player);
     }
 
@@ -97,60 +79,55 @@ public class PlayersController : ControllerBase
             _ => 0
         };
 
-        player.WeeklyPoints += points;
-        if (player.WeeklyPoints < 0) player.WeeklyPoints = 0;
+        player.TotalPoints += points;
+        if (player.TotalPoints < 0) player.TotalPoints = 0;
 
+        // SAVE FIRST — this is the important line
+        await _context.SaveChangesAsync();
+
+        // Notification after save (optional)
         _context.Notifications.Add(new Notification
         {
             Title = "Stat Added",
             Message = $"{player.FullName} received '{request.StatName}' ({points} pts). New total: {player.TotalPoints}",
             TargetRole = "NationalDOS"
         });
-
         await _context.SaveChangesAsync();
+
         return Ok(new { player.TotalPoints, pointsAdded = points });
     }
 
-    private static DateTime StartOfWeek(DateTime utc)
+    [HttpPost("{id}/points")]
+    public async Task<IActionResult> UpdatePoints(Guid id, [FromBody] PointChangeDto dto)
     {
-        var date = utc.Date;
-        int diff = (7 + (int)date.DayOfWeek - (int)DayOfWeek.Monday) % 7;
-        return date.AddDays(-diff);
+        var player = await _context.Players.FindAsync(id);
+        if (player == null) return NotFound();
+
+        player.TotalPoints += dto.Change;
+        if (player.TotalPoints < 0) player.TotalPoints = 0;
+
+        await _context.SaveChangesAsync();   // must be here
+
+        return Ok(player);
     }
 
-    private async Task CloseWeekIfNeeded()
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeletePlayer(Guid id)
     {
-        var setting = await _context.AppSettings.FirstOrDefaultAsync();
-        if (setting == null)
-        {
-            setting = new AppSetting { Id = 1, RevealStage = "none", WeekStart = StartOfWeek(DateTime.UtcNow) };
-            _context.AppSettings.Add(setting);
-            await _context.SaveChangesAsync();
-            return;
-        }
-
-        if (DateTime.UtcNow < setting.WeekStart.AddDays(7)) return;
-
-        var players = await _context.Players.ToListAsync();
-        foreach (var group in players.Where(p => p.WeeklyPoints > 0).GroupBy(p => new { p.ChapterId, p.Position }))
-        {
-            var best = group.Max(p => p.WeeklyPoints);
-            foreach (var winner in group.Where(p => p.WeeklyPoints == best))
-                winner.TotalPoints += 3; // overall only, not WeeklyPoints
-        }
-
-        foreach (var p in players) p.WeeklyPoints = 0;
-        setting.WeekStart = StartOfWeek(DateTime.UtcNow);
+        var player = await _context.Players.FindAsync(id);
+        if (player == null) return NotFound();
+        _context.Players.Remove(player);
         await _context.SaveChangesAsync();
+        return Ok();
     }
-}
 
-public class PointChangeDto
-{
-    public int Change { get; set; }
-}
+    public class PointChangeDto
+    {
+        public int Change { get; set; }
+    }
 
-public class StatRequest
-{
-    public string StatName { get; set; } = string.Empty;
+    public class StatRequest
+    {
+        public string StatName { get; set; } = string.Empty;
+    }
 }
