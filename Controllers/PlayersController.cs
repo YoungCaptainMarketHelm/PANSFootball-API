@@ -17,41 +17,69 @@ public class PlayersController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Player>>> GetPlayers()
+public async Task<IActionResult> GetPlayers()
+{
+    try
     {
-        return await _context.Players.ToListAsync();
+        var list = await _context.Players.AsNoTracking().ToListAsync();
+        return Ok(list);
     }
-
-    [HttpPost]
-    public async Task<ActionResult<Player>> CreatePlayer([FromForm] Player player, IFormFile? photo)
+    catch (Exception ex)
     {
-        player.Id = Guid.NewGuid();
-        player.CreatedAt = DateTime.UtcNow;
-        player.ChapterId = null;   // Explicitly set to null for now
-        player.Institution = Request.Form["institution"].ToString();
-        player.OwnerEmail = Request.Form["ownerEmail"].ToString();
+        return StatusCode(500, new { message = ex.Message });
+    }
+}
+
+public class CreatePlayerForm
+{
+    public string FullName { get; set; } = string.Empty;
+    public string? MatricNumber { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string Position { get; set; } = "ST";
+    public int JerseyNumber { get; set; }
+    public string? Institution { get; set; }
+    public string? OwnerEmail { get; set; }
+}
+
+[HttpPost]
+public async Task<IActionResult> CreatePlayer([FromForm] CreatePlayerForm form, IFormFile? photo)
+{
+    try
+    {
+        var player = new Player
+        {
+            Id = Guid.NewGuid(),
+            FullName = form.FullName,
+            MatricNumber = form.MatricNumber,
+            PhoneNumber = form.PhoneNumber,
+            Position = string.IsNullOrWhiteSpace(form.Position) ? "ST" : form.Position,
+            JerseyNumber = form.JerseyNumber,
+            Institution = form.Institution,
+            OwnerEmail = form.OwnerEmail,
+            TotalPoints = 0,
+            CreatedAt = DateTime.UtcNow
+        };
 
         if (photo != null && photo.Length > 0)
         {
-            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
-            Directory.CreateDirectory(uploadsFolder);
-
-            var fileName = Guid.NewGuid().ToString() + Path.GetExtension(photo.FileName);
-            var filePath = Path.Combine(uploadsFolder, fileName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await photo.CopyToAsync(stream);
-            }
-
+            var uploads = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+            Directory.CreateDirectory(uploads);
+            var fileName = player.Id + ".jpg";
+            var path = Path.Combine(uploads, fileName);
+            await using var stream = System.IO.File.Create(path);
+            await photo.CopyToAsync(stream);
             player.PhotoUrl = "/uploads/" + fileName;
         }
 
         _context.Players.Add(player);
         await _context.SaveChangesAsync();
-
         return Ok(player);
     }
+    catch (Exception ex)
+    {
+        return StatusCode(500, new { message = ex.Message });
+    }
+}
 
     [HttpPost("{id}/add-stat")]
     public async Task<IActionResult> AddStat(Guid id, [FromBody] StatRequest request)
